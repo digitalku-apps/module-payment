@@ -1,0 +1,18 @@
+{
+    "name": "payment",
+    "title": {
+        "id": "Pembayaran Online",
+        "en": "Online Payment",
+        "ar": "الدفع الإلكتروني"
+    },
+    "description": {
+        "id": "Gerbang pembayaran online (Midtrans Snap) untuk tagihan aplikasi, dengan notifikasi terverifikasi, cek status otomatis dan riwayat transaksi",
+        "en": "Online payment gateway (Midtrans Snap) for app bills, with verified notifications, automatic status checks and a transaction history",
+        "ar": "بوابة دفع إلكتروني (Midtrans Snap) لفواتير التطبيقات، مع إشعارات موثّقة وفحص تلقائي للحالة وسجل للمعاملات"
+    },
+    "version": "0.1.0",
+    "requires": {
+        "core": "^0.1"
+    },
+    "provider": "Digitalku\\Modules\\Payment\\PaymentServiceProvider"
+}
