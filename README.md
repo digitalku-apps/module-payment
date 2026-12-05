@@ -60,6 +60,7 @@ class TagihanPayable implements PayableResolver, HandlesFailedPayments
             customerEmail: $user->email,
             customerPhone: $tagihan->mahasiswa->hp,
             items: [new PayableItem('SPP', $tagihan->sisa())], // opsional; total harus = amount
+            expiresAt: $tagihan->jatuh_tempo,                           // opsional; batas bayar, setting jadi bawaan
         );
     }
 

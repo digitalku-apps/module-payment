@@ -28,11 +28,15 @@ class FakePayable implements HandlesFailedPayments, HandlesRefunds, PayableResol
 
     public static bool $throwOnPaid = false;
 
+    /** @var array<string, \DateTimeInterface> */
+    public static array $deadlines = [];
+
     public static function reset(): void
     {
         self::$bills = ['A1' => 150000, 'B2' => 100000];
         self::$paid = self::$failed = self::$refunded = [];
         self::$throwOnPaid = false;
+        self::$deadlines = [];
     }
 
     public function resolve(string $payableId, ?Authenticatable $user): ?Payable
@@ -53,6 +57,7 @@ class FakePayable implements HandlesFailedPayments, HandlesRefunds, PayableResol
                 new PayableItem('SPP '.$payableId, $amount / 3, 2, 'spp'),
                 new PayableItem('Praktikum', $amount / 3),
             ] : [],
+            expiresAt: self::$deadlines[$payableId] ?? null,
         );
     }
 

@@ -64,6 +64,22 @@ function midtransStatus(Transaction $trx, string $status, array $extra = []): ar
     ], $extra);
 }
 
+it('caps the payment window at the payable deadline and refuses a past one', function () {
+    paymentConfigure();
+    fakeMidtrans();
+    FakePayable::$deadlines['B2'] = now()->addMinutes(90);
+
+    $trx = startPayment('B2');
+
+    expect($trx->expires_at->diffInMinutes(now(), true))->toBeGreaterThan(88)->toBeLessThan(91);
+    Http::assertSent(fn (Request $r) => $r->url() === SNAP_URL && $r['expiry']['unit'] === 'minute'
+        && $r['expiry']['duration'] >= 89 && $r['expiry']['duration'] <= 90);
+
+    FakePayable::$deadlines['A1'] = now()->subMinute();
+    expect(fn () => startPayment('A1'))->toThrow(PaymentException::class);
+    expect(Transaction::query()->where('payable_id', 'A1')->exists())->toBeFalse();
+});
+
 function startPayment(string $id = 'A1'): Transaction
 {
     return app(Payment::class)->start('test.bill', $id, null);

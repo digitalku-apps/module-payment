@@ -7,7 +7,8 @@ namespace Digitalku\Modules\Payment;
 /**
  * What a PayableResolver wants charged. Amount in whole rupiah (IDR).
  * When items are given their total must equal the amount; without items one
- * line with the description is sent.
+ * line with the description is sent. expiresAt caps how long the payment
+ * stays open (e.g. an order's payment deadline); the setting is the default.
  */
 final readonly class Payable
 {
@@ -20,6 +21,7 @@ final readonly class Payable
         public ?string $customerEmail = null,
         public ?string $customerPhone = null,
         public array $items = [],
+        public ?\DateTimeInterface $expiresAt = null,
     ) {}
 
     /**
@@ -41,6 +43,9 @@ final readonly class Payable
         $total = array_sum(array_map(fn (PayableItem $i) => $i->total(), $this->lines()));
         if ($total !== $this->amount) {
             throw new PaymentException(__('payment::payment.errors.items_mismatch'));
+        }
+        if ($this->expiresAt !== null && $this->expiresAt->getTimestamp() < time() + 60) {
+            throw new PaymentException(__('payment::payment.errors.refused'), refused: true);
         }
     }
 }

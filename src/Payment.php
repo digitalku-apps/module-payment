@@ -61,6 +61,10 @@ class Payment
         }
 
         $hours = max(1, min(720, (int) setting('payment.midtrans.expiry_hours', 24)));
+        $minutes = $hours * 60;
+        if ($payable->expiresAt !== null) {
+            $minutes = max(1, min($minutes, intdiv($payable->expiresAt->getTimestamp() - time(), 60)));
+        }
         $trx = Transaction::query()->create([
             'order_id' => 'DK-'.Str::ulid(),
             'type' => $type,
@@ -74,11 +78,11 @@ class Payment
             'customer' => array_filter(['name' => $payable->customerName, 'email' => $payable->customerEmail, 'phone' => $payable->customerPhone]),
             'items' => array_map(fn (PayableItem $i) => ['id' => $i->id, 'name' => $i->name, 'price' => $i->price, 'quantity' => $i->quantity], $payable->lines()),
             'user_id' => $user?->getAuthIdentifier(),
-            'expires_at' => now()->addHours($hours),
+            'expires_at' => now()->addMinutes($minutes),
         ]);
 
         try {
-            $snap = $this->midtrans->snap($this->snapPayload($trx, $payable, $hours));
+            $snap = $this->midtrans->snap($this->snapPayload($trx, $payable, $minutes));
         } catch (PaymentException $e) {
             $trx->update(['status' => Transaction::FAILURE, 'note' => 'start_failed']);
             $this->event($trx, 'start', 'start_failed', ['message' => $e->getMessage()]);
@@ -280,7 +284,7 @@ class Payment
     }
 
     /** @return array<string, mixed> */
-    private function snapPayload(Transaction $trx, Payable $payable, int $hours): array
+    private function snapPayload(Transaction $trx, Payable $payable, int $minutes): array
     {
         $items = [];
         foreach ($payable->lines() as $n => $item) {
@@ -304,7 +308,9 @@ class Payment
             'item_details' => $items,
             'customer_details' => $customer !== [] ? $customer : null,
             'callbacks' => ['finish' => $finish],
-            'expiry' => ['start_time' => now()->format('Y-m-d H:i:s O'), 'unit' => 'hour', 'duration' => $hours],
+            'expiry' => $minutes % 60 === 0
+                ? ['start_time' => now()->format('Y-m-d H:i:s O'), 'unit' => 'hour', 'duration' => intdiv($minutes, 60)]
+                : ['start_time' => now()->format('Y-m-d H:i:s O'), 'unit' => 'minute', 'duration' => $minutes],
             'enabled_payments' => $methods !== [] ? $methods : null,
         ], fn ($v) => $v !== null);
     }
